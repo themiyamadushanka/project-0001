@@ -1,21 +1,16 @@
-{{--
-    Sign-up form powered by Laravel Breeze (POST /register).
---}}
-<div class="panel accountPanel">
-    <h2>Create account</h2>
+@extends('rt.layouts.auth')
 
-    @if ($errors->any())
-        <p style="color:#ef4227;font-size:14px;margin-top:8px">{{ $errors->first() }}</p>
-    @endif
-
+@section('title', 'Create an account')
+@section('form')
     <form method="POST" action="{{ route('register') }}">
         @csrf
-        <label>Name<input type="text" name="name" value="{{ old('name') }}" class="field" required autofocus></label>
-        <label>Email<input type="email" name="email" value="{{ old('email') }}" class="field" required></label>
-        <label>Password<input type="password" name="password" class="field" required minlength="8"></label>
-        <label>Confirm password<input type="password" name="password_confirmation" class="field" required minlength="8"></label>
-        <button type="submit" class="btn w-full">Create account</button>
-    </form>
+        @include('rt.components.field', ['name' => 'name', 'label' => 'Full name', 'type' => 'text', 'autocomplete' => 'name'])
+        @include('rt.components.field', ['name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'username'])
+        @include('rt.components.field', ['name' => 'password', 'label' => 'Password', 'type' => 'password', 'autocomplete' => 'new-password'])
+        <small>Use at least 8 characters.</small>
+        @include('rt.components.field', ['name' => 'password_confirmation', 'label' => 'Confirm password', 'type' => 'password', 'autocomplete' => 'new-password'])
 
-    <a class="link" href="{{ route('login') }}">Already registered? Sign in</a>
-</div>
+        <button class="primary" type="submit">Create account <i data-lucide="arrow-right"></i></button>
+    </form>
+    <p class="switch">Already have an account? <a href="{{ route('login') }}">Sign in</a></p>
+@endsection

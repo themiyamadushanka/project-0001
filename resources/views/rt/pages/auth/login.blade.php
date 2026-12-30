@@ -1,19 +1,18 @@
-{{--
-    Sign-in form powered by Laravel Breeze (POST /login).
---}}
-<div class="panel accountPanel">
-    <h2>Sign in</h2>
+@extends('rt.layouts.auth')
 
-    @if ($errors->any())
-        <p style="color:#ef4227;font-size:14px;margin-top:8px">{{ $errors->first() }}</p>
-    @endif
-
+@section('title', 'Welcome back')
+@section('form')
+    <p>Sign in to your store account.</p>
     <form method="POST" action="{{ route('login') }}">
         @csrf
-        <label>Email<input type="email" name="email" value="{{ old('email') }}" class="field" required autofocus></label>
-        <label>Password<input type="password" name="password" class="field" required></label>
-        <button type="submit" class="btn w-full">Sign in</button>
-    </form>
+        @include('rt.components.field', ['name' => 'email', 'label' => 'Email address', 'type' => 'email', 'autocomplete' => 'username'])
+        @include('rt.components.field', ['name' => 'password', 'label' => 'Password', 'type' => 'password', 'autocomplete' => 'current-password'])
 
-    <a class="link" href="{{ route('register') }}">New customer? Create account</a>
-</div>
+        <div class="bar options">
+            <label class="inline"><input type="checkbox" name="remember" @checked(old('remember'))>Remember me</label>
+            <a href="{{ route('password.request') }}">Forgot password?</a>
+        </div>
+        <button class="primary" type="submit">Sign in <i data-lucide="arrow-right"></i></button>
+    </form>
+    <p class="switch">New here? <a href="{{ route('register') }}">Create an account</a></p>
+@endsection
