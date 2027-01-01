@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
 
@@ -21,8 +22,9 @@ class CatalogSeeder extends Seeder
             $category = $categories[$row['category']];
             unset($row['category']);
 
-            $category->products()->firstOrCreate(['name' => $row['name']], [
+            Product::firstOrCreate(['name' => $row['name']], [
                 ...$row,
+                'category_id' => $category->id,
                 'overview' => $row['summary'],
                 'stock' => 10,
             ]);

@@ -69,4 +69,34 @@ class CatalogTest extends TestCase
             ->assertSessionHasErrors(['category_id', 'name', 'price']);
         $this->assertDatabaseCount('products', 0);
     }
+
+    public function test_admin_can_edit_catalog_records_without_breaking_their_relationship(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->post('/admin/manage/categories', ['name' => 'Screens'])->assertSessionHasNoErrors();
+        $category = Category::firstOrFail();
+        $this->put(route('admin.manage.categories.update', $category), [
+            'name' => 'Screens', 'image' => '2',
+        ])->assertSessionHasNoErrors();
+
+        $data = [
+            'name' => 'Display', 'category_id' => $category->id,
+            'summary' => 'IPS panel', 'price' => 50000, 'stock' => 2, 'image' => '2',
+        ];
+        $this->post(route('admin.manage.products.store'), $data)->assertSessionHasNoErrors();
+        $product = Product::firstOrFail();
+        $this->put(route('admin.manage.products.update', $product), [
+            ...$data, 'name' => 'Wide display', 'price' => 45000,
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id, 'name' => 'Wide display', 'price' => 45000,
+        ]);
+
+        $this->delete(route('admin.manage.categories.destroy', $category))->assertSessionHasErrors('category');
+        $this->assertDatabaseHas('categories', ['id' => $category->id, 'image' => '2']);
+        $this->delete(route('admin.manage.products.destroy', $product))->assertSessionHasNoErrors();
+        $this->delete(route('admin.manage.categories.destroy', $category))->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('products', 0);
+        $this->assertDatabaseCount('categories', 0);
+    }
 }
