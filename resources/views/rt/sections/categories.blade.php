@@ -1,14 +1,14 @@
 @if (count($categories))
     <div class="bar heading"><h2>Shop by category</h2><a href="#shop">View all</a></div>
     <div class="categories">
-        @foreach ($categories as $index => $category)
-            <a href="#cat/{{ $index }}">
-                @if ($index < 8)
-                    @include('rt.components.product-photo', ['image' => $index])
+        @foreach ($categories as $category)
+            <a href="#categories/{{ $category->id }}">
+                @if ($category->image !== null && $category->image !== '')
+                    @include('rt.components.product-photo', ['image' => $category->image])
                 @else
                     <i data-lucide="package"></i>
                 @endif
-                {{ $category }}
+                {{ $category->name }}
             </a>
         @endforeach
     </div>

@@ -1,14 +1,10 @@
-import { get, categories } from './catalog.js';
+import { get } from './catalog.js';
 
 const slides = [...document.querySelectorAll('.slide')];
 const hero = document.querySelector('.hero');
 let current = 0;
 let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-slides.forEach((slide, index) => {
-    const category = categories.findIndex(name => name === ['Laptops', 'Desktops', 'Audio'][index]);
-    if (category >= 0) slide.querySelector('a').href = '#cat/' + category;
-});
 function change(step) {
     slides[current].hidden = true;
     current = (current + step + slides.length) % slides.length;

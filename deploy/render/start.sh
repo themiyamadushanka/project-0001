@@ -10,6 +10,7 @@ echo "Listen ${PORT:-10000}" > /etc/apache2/ports.conf
 apache2ctl configtest
 touch "$DB_DATABASE"
 php artisan migrate --force --no-interaction
+php artisan db:seed --class=CatalogSeeder --force --no-interaction
 php deploy/render/preview.php
 chown -R www-data:www-data storage bootstrap/cache database
 exec apache2-foreground

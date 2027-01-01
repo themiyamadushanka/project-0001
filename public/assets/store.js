@@ -1,6 +1,5 @@
-import { get, categories, products, matches, fill, mini, template } from './catalog.js';
+import { get, categories, categoryById, products, matches, fill, mini, template } from './catalog.js';
 import { actions, saved, showCart, updatePreview } from './cart.js';
-import specs from './specs.js';
 import './offers.js';
 
 function listing(title, items, home = false) {
@@ -30,18 +29,18 @@ function listing(title, items, home = false) {
 function detail(item) {
     const section = fill(get('product'), item);
     actions(section, item);
-    section.querySelector('[data-category]').href = '#cat/' + item.category;
+    section.querySelector('[data-category]').href = '#categories/' + item.category_id;
     get('zoom').onclick = () => fill(get('gallery'), item).showModal();
 
     const details = section.querySelector('dl');
     details.replaceChildren();
-    const text = Object.hasOwn(specs, item.name) ? specs[item.name] : item.summary;
-    for (const line of text.split('|')) {
-        const [label, value] = line.split(':');
+    const specs = Object.entries(item.specs ?? {});
+    if (!specs.length) specs.push(['Overview', item.summary]);
+    for (const [label, value] of specs) {
         const term = document.createElement('dt');
         const description = document.createElement('dd');
-        term.textContent = value ? label : 'Overview';
-        description.textContent = value || line;
+        term.textContent = label;
+        description.textContent = value;
         details.append(term, description);
     }
 }
@@ -53,27 +52,36 @@ function render() {
     updatePreview();
 
     const [page, arg] = location.hash.slice(1).split('/');
+    // Old bookmarks used zero-based positions. All new links use database IDs.
+    if ((page === 'product' || page === 'cat') && /^\d+$/.test(arg)) {
+        const item = page === 'product' ? products[arg] : categories[arg];
+        const route = page === 'product' ? 'products' : 'categories';
+        location.replace(item ? '#' + route + '/' + item.id : '#shop');
+        return;
+    }
     // Keep existing bookmarked account links on Laravel's authentication routes.
     if (['login', 'signup', 'profile'].includes(page)) {
         location.replace(document.querySelector('.site').dataset[page]);
         return;
     }
     const home = !page || page === 'home';
+    const product = page === 'products' ? products.find(item => item.id === Number(arg)) : null;
+    const category = page === 'categories' ? categoryById.get(Number(arg)) : null;
     const view = {
         cart: 'cart', checkout: 'cart', support: 'support', success: 'success',
-        product: products[arg] && Number.isInteger(+arg) ? 'product' : 'listing'
+        products: product ? 'product' : 'listing'
     };
     const active = Object.hasOwn(view, page) ? view[page] : 'listing';
     for (const section of document.querySelectorAll('main > section')) {
         section.hidden = section.id !== active && !(home && section.id === 'home');
     }
     if (home) listing('Featured products', products.slice(0, 10), true);
-    else if (active === 'product') detail(products[arg]);
+    else if (product) detail(product);
     else if (active === 'cart') showCart(page === 'checkout');
     else if (page === 'wishlist') listing('Wishlist', products.filter(saved));
-    else if (page === 'deals') listing('Hot deals', products.filter(item => item.previous > item.price));
-    else if (page === 'cat' && categories[+arg]) {
-        listing(categories[+arg], products.filter(item => item.category === +arg));
+    else if (page === 'deals') listing('Hot deals', products.filter(item => item.old_price > item.price));
+    else if (category) {
+        listing(category.name, products.filter(item => item.category_id === category.id));
     } else if (page === 'search') {
         let query = '';
         try { query = decodeURIComponent(arg || ''); } catch { /* Invalid link */ }

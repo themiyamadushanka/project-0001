@@ -25,6 +25,9 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'category_id' => 'integer',
+            'price' => 'integer',
+            'old_price' => 'integer',
             'specs' => 'array',
             'is_active' => 'boolean',
         ];

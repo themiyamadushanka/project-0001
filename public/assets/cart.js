@@ -1,21 +1,9 @@
 import { get, money, products, fill, mini, template } from './catalog.js';
+import { previewCoupon, previewTotals, restoreCart, storageKey } from './preview-cart.js';
 
-const storageKey = 'rt-shop-v1';
-const state = { quantities: {}, saved: [], shipping: 500, coupon: '' };
-function restore() {
-    try {
-        const data = JSON.parse(localStorage.getItem(storageKey));
-        if (!data) return;
-        state.quantities = data.quantities || {};
-        state.saved = Array.isArray(data.saved) ? data.saved : [];
-        state.shipping = data.shipping === 0 ? 0 : 500;
-        state.coupon = data.coupon === 'RT10' ? 'RT10' : '';
-    } catch { /* Browsing works without local storage. */ }
-}
-restore();
-
-export const saved = item => state.saved.includes(item.key);
-const quantity = item => Number(state.quantities[item.key]) || 0;
+let state = restoreCart(products);
+export const saved = item => state.saved.includes(item.id);
+const quantity = item => Number(state.quantities[item.id]) || 0;
 const contents = () => products.filter(item => quantity(item) > 0);
 let timer;
 
@@ -63,7 +51,7 @@ function chooseQuantity(item, buy) {
     form.querySelector('button').textContent = buy ? 'Continue to checkout' : 'Add to cart';
     form.onsubmit = event => {
         event.preventDefault();
-        state.quantities[item.key] = Math.min(99, quantity(item) + Number(input.value));
+        state.quantities[item.id] = Math.min(99, quantity(item) + Number(input.value));
         dialog.close();
         save('Added to cart');
         if (buy) location.hash = 'checkout';
@@ -75,7 +63,7 @@ export function actions(node, item) {
     const heart = node.querySelector('[data-wish]');
     heart.setAttribute('aria-pressed', saved(item));
     heart.onclick = () => {
-        state.saved = saved(item) ? state.saved.filter(key => key !== item.key) : [...state.saved, item.key];
+        state.saved = saved(item) ? state.saved.filter(key => key !== item.id) : [...state.saved, item.id];
         heart.setAttribute('aria-pressed', saved(item));
         save(saved(item) ? 'Saved to wishlist' : 'Removed from wishlist');
         if (location.hash === '#wishlist') window.dispatchEvent(new Event('shop-update'));
@@ -86,11 +74,10 @@ export function actions(node, item) {
 }
 
 function totals() {
-    const subtotal = contents().reduce((sum, item) => sum + item.price * quantity(item), 0);
-    const discount = state.coupon ? Math.round(subtotal * 0.1) : 0;
+    const { subtotal, discount, total } = previewTotals(state, products);
     get('subtotal').textContent = money(subtotal);
     get('discount').textContent = money(discount);
-    get('total').textContent = money(subtotal - discount + state.shipping);
+    get('total').textContent = money(total);
     get('address').hidden = !state.shipping;
     get('address').querySelector('input').disabled = !state.shipping;
 }
@@ -104,12 +91,12 @@ function cartRow(item) {
             input.value = quantity(item);
             return;
         }
-        state.quantities[item.key] = Number(input.value);
+        state.quantities[item.id] = Number(input.value);
         save();
         totals();
     };
     row.querySelector('button').onclick = () => {
-        delete state.quantities[item.key];
+        delete state.quantities[item.id];
         save();
         showCart(location.hash === '#checkout');
     };
@@ -126,7 +113,7 @@ export function showCart(checkout) {
     get('cart-actions').hidden = checkout;
     get('delivery').value = state.shipping;
     get('coupon').querySelector('input').value = state.coupon;
-    get('coupon-note').textContent = state.coupon ? '10% discount applied' : '';
+    get('coupon-note').textContent = state.coupon ? previewCoupon.percent + '% discount applied' : '';
     totals();
 }
 
@@ -138,8 +125,8 @@ get('delivery').onchange = event => {
 get('coupon').onsubmit = event => {
     event.preventDefault();
     const code = event.target.querySelector('input').value.trim().toUpperCase();
-    state.coupon = code === 'RT10' ? code : '';
-    get('coupon-note').textContent = state.coupon ? '10% discount applied' : code ? 'Invalid coupon' : '';
+    state.coupon = code === previewCoupon.code ? code : '';
+    get('coupon-note').textContent = state.coupon ? previewCoupon.percent + '% discount applied' : code ? 'Invalid coupon' : '';
     save();
     totals();
 };
@@ -155,7 +142,7 @@ get('checkout').onsubmit = event => {
     location.hash = 'success';
 };
 window.addEventListener('storage', event => {
-    if (event.key !== storageKey) return;
-    restore();
+    if (event.key !== null && event.key !== storageKey) return;
+    state = restoreCart(products);
     window.dispatchEvent(new Event('shop-update'));
 });

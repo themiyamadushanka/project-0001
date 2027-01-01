@@ -1,11 +1,16 @@
 <div class="hero" aria-label="Featured collections" aria-roledescription="carousel">
-    @foreach (['hero.png' => 'Gaming laptops', 'desktop.png' => 'Gaming desktops', 'audio.png' => 'Premium audio'] as $image => $label)
+    @foreach ([
+        ['hero.png', 'Gaming laptops', 'Laptops'],
+        ['desktop.png', 'Gaming desktops', 'Desktops'],
+        ['audio.png', 'Premium audio', 'Audio'],
+    ] as [$image, $label, $categoryName])
         <div class="slide" @if (!$loop->first) hidden @endif>
             <img src="{{ asset('assets/'.$image) }}" alt="">
             <div>
                 <span class="eyebrow">Featured collection</span>
                 <h1>{{ $label }}</h1>
-                <a href="#shop" class="primary">Shop now <i data-lucide="arrow-right"></i></a>
+                @php($target = $categories->firstWhere('name', $categoryName))
+                <a href="{{ $target ? '#categories/'.$target->id : '#shop' }}" class="primary">Shop now <i data-lucide="arrow-right"></i></a>
             </div>
         </div>
     @endforeach

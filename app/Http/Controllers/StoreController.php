@@ -4,58 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\View\View;
 
 class StoreController extends Controller
 {
-    /**
-     * Load active categories and products from SQLite
-     * and format them for the existing rt.store / rt.admin UI.
-     */
-    private function loadStoreData(): array
+    public function index(): View
     {
         $categories = Category::where('is_active', true)
             ->orderBy('id')
-            ->get();
-
-        // Map database category_id -> list index (0, 1, 2, ...) used by the UI
-        $categoryNames = [];
-        $categoryIndexById = [];
-        foreach ($categories as $index => $category) {
-            $categoryNames[] = $category->name;
-            $categoryIndexById[$category->id] = $index;
-        }
+            ->get(['id', 'name', 'image']);
 
         $products = Product::where('is_active', true)
+            ->whereIn('category_id', $categories->modelKeys())
             ->orderBy('id')
-            ->get()
-            ->map(function (Product $product) use ($categoryIndexById) {
-                return [
-                    $product->name,
-                    $categoryIndexById[$product->category_id] ?? 0,
-                    $product->price,
-                    $product->old_price,
-                    is_numeric($product->image) ? (int) $product->image : $product->image,
-                    $product->summary,
-                ];
-            })
-            ->values()
-            ->all();
+            ->get(['id', 'category_id', 'name', 'price', 'old_price', 'image', 'summary', 'specs']);
 
-        return [
-            'categories' => $categoryNames,
-            'products' => $products,
-        ];
-    }
-
-    // Storefront page: GET / and GET /store
-    public function index()
-    {
-        return view('rt.store', $this->loadStoreData());
-    }
-
-    // Admin dashboard page: GET /admin (protected by auth + admin middleware)
-    public function admin()
-    {
-        return view('rt.admin', $this->loadStoreData());
+        return view('rt.store', compact('categories', 'products'));
     }
 }

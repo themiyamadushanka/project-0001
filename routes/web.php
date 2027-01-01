@@ -1,31 +1,29 @@
 <?php
 
-use App\Http\Controllers\AdminCatalogController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StoreController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// Storefront home (/) and /store — loaded from SQLite via StoreController
 Route::get('/', [StoreController::class, 'index'])->name('home');
 Route::get('/store', [StoreController::class, 'index'])->name('store');
 
-// Admin dashboard — redirect straight to the real SQLite products manager
-Route::middleware(['auth', 'admin'])->group(function () {
-    Route::get('/admin', function () {
-        return redirect()->route('admin.manage.products');
-    })->name('admin');
+Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
+    Route::get('/', fn () => redirect()->route('admin.manage.products'))->name('admin');
 
-    // Real SQLite CRUD for products & categories
-    Route::get('/admin/manage/products', [AdminCatalogController::class, 'products'])->name('admin.manage.products');
-    Route::post('/admin/manage/products', [AdminCatalogController::class, 'storeProduct'])->name('admin.manage.products.store');
-    Route::put('/admin/manage/products/{product}', [AdminCatalogController::class, 'updateProduct'])->name('admin.manage.products.update');
-    Route::delete('/admin/manage/products/{product}', [AdminCatalogController::class, 'destroyProduct'])->name('admin.manage.products.destroy');
+    Route::prefix('manage')->name('admin.manage.')->group(function () {
+        Route::get('products', [ProductController::class, 'index'])->name('products');
+        Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
 
-    Route::get('/admin/manage/categories', [AdminCatalogController::class, 'categories'])->name('admin.manage.categories');
-    Route::post('/admin/manage/categories', [AdminCatalogController::class, 'storeCategory'])->name('admin.manage.categories.store');
-    Route::put('/admin/manage/categories/{category}', [AdminCatalogController::class, 'updateCategory'])->name('admin.manage.categories.update');
-    Route::delete('/admin/manage/categories/{category}', [AdminCatalogController::class, 'destroyCategory'])->name('admin.manage.categories.destroy');
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories');
+        Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+    });
 });
 
 // Breeze redirects here after login/register
