@@ -1,0 +1,21 @@
+name: Check catalog refactor
+on:
+  push:
+    branches: [refactor/catalog-cleanup]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cp .env.example .env
+          composer install --prefer-dist --no-progress --no-interaction
+          php artisan key:generate
+          php artisan view:cache
+          php artisan test tests/Feature/CatalogTest.php
+          node --test tests/js/*.mjs
